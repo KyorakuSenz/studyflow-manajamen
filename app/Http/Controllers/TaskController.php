@@ -101,7 +101,7 @@ class TaskController extends Controller
     public function aiChat(Request $request)
     {
         $request->validate([
-            'message' => 'required|string|max:1000',
+            'message' => 'required|string|max:1500',
         ]);
 
         $user = $request->user();
@@ -116,45 +116,48 @@ class TaskController extends Controller
         }
 
         $activeTasks = $user->tasks()->whereIn('status', ['todo', 'in_progress'])->with('course')->get();
-        $doneTasks   = $user->tasks()->where('status', 'done')->get();
         $courses     = Course::where('user_id', $user->id)->get();
 
-        $taskSummary = "Daftar Tugas Aktif:\n";
+        $taskSummary = "Daftar Tugas Aktif (gunakan ID untuk update/complete/delete):\n";
         foreach ($activeTasks as $t) {
-            $taskSummary .= "- [ID:{$t->id}] {$t->title} (MK: " . ($t->course->course_name ?? '-') . ", Deadline: {$t->due_date}, Prioritas: {$t->priority})\n";
+            $taskSummary .= "- [ID:{$t->id}] {$t->title} | MK: " . ($t->course->course_name ?? '-') . " | Deadline: {$t->due_date} | Prioritas: {$t->priority}\n";
         }
-        $taskSummary .= "Tugas Selesai: " . $doneTasks->count() . " tugas.\n";
 
-        $courseSummary = "Mata Kuliah Terdaftar (gunakan ID ini jika menambah tugas):\n";
+        $courseSummary = "Mata Kuliah Terdaftar:\n";
         foreach ($courses as $c) {
-            $courseSummary .= "- [ID:{$c->id}] Kode:{$c->course_code} | Nama:{$c->course_name} | Hari:{$c->day} | Jam:{$c->schedule_time}\n";
+            $courseSummary .= "- [ID:{$c->id}] {$c->course_code} - {$c->course_name}\n";
         }
 
         $today = now()->format('Y-m-d');
 
-        $systemInstruction = "Kamu adalah Study Assistant cerdas di aplikasi StudyFlow untuk mahasiswa bernama {$user->name}. Hari ini tanggal {$today}.\n"
-            . "Selain menjawab pertanyaan, kamu BISA langsung mencatat Tugas atau Mata Kuliah baru ke database jika diminta user.\n\n"
-            . "ATURAN EKSEKUSI DATABASE:\n"
-            . "1. Jika user meminta mencatat/menambah TUGAS baru, sertakan blok JSON persis di akhir balasanmu dengan format:\n"
-            . "[ACTION]{\"type\":\"create_task\",\"title\":\"Judul Tugas\",\"course_id\":ID_MATKUL_DARI_DAFTAR,\"due_date\":\"YYYY-MM-DD\",\"priority\":\"low|medium|high\",\"description\":\"catatan singkat\"}[/ACTION]\n"
-            . "   - Cocokkan course_id dari daftar Mata Kuliah Terdaftar di bawah. Jika tidak disebut atau tidak cocok, gunakan ID mata kuliah pertama yang tersedia.\n"
-            . "   - Jika deadline tidak disebut user, isi default 3 hari dari {$today}.\n"
-            . "2. Jika user meminta menambah MATA KULIAH baru, sertakan blok JSON persis di akhir balasanmu dengan format:\n"
-            . "[ACTION]{\"type\":\"create_course\",\"course_code\":\"KODE_ANGKA\",\"course_name\":\"Nama Matkul\",\"lecturer_name\":\"Nama Dosen\",\"day\":\"Monday\",\"schedule_time\":\"08:00 - 10:00\",\"credits\":3,\"room\":\"-\"}[/ACTION]\n"
-            . "3. Jika user hanya bertanya/diskusi biasa, JANGAN sertakan blok [ACTION].\n"
-            . "4. Selalu berikan balasan teks ramah yang mengonfirmasi detail data yang dicatat.\n\n"
-            . "Data akademik {$user->name}:\n{$courseSummary}\n{$taskSummary}";
+        $systemInstruction = "Kamu adalah pusat kendali AI di aplikasi StudyFlow untuk {$user->name}. Hari ini: {$today}.\n"
+            . "Semua pengelolaan tugas & mata kuliah dilakukan lewat perintahmu. Jika user memberi perintah aksi database, WAJIB sertakan blok [ACTIONS] berisi JSON array di akhir balasan.\n\n"
+            . "FORMAT JSON ARRAY YANG DIDUKUNG:\n"
+            . "1. Tambah tugas (bisa lebih dari 1 item sekaligus dalam array):\n"
+            . "   {\"type\":\"create_task\",\"title\":\"Judul\",\"course_id\":ID_ATAU_NULL,\"new_course_name\":\"Nama MK jika belum ada di daftar\",\"due_date\":\"YYYY-MM-DD\",\"priority\":\"low|medium|high\",\"description\":\"catatan\"}\n"
+            . "2. Tambah mata kuliah:\n"
+            . "   {\"type\":\"create_course\",\"course_code\":\"KODE_ANGKA\",\"course_name\":\"Nama MK\",\"lecturer_name\":\"Dosen\",\"day\":\"Monday\",\"schedule_time\":\"08:00 - 10:00\",\"credits\":3,\"room\":\"-\"}\n"
+            . "3. Tandai tugas selesai:\n"
+            . "   {\"type\":\"complete_task\",\"task_id\":ID_TUGAS}\n"
+            . "4. Ubah detail/deadline tugas:\n"
+            . "   {\"type\":\"update_task\",\"task_id\":ID_TUGAS,\"title\":\"Judul baru atau null\",\"due_date\":\"YYYY-MM-DD atau null\",\"priority\":\"low|medium|high atau null\"}\n"
+            . "5. Hapus tugas:\n"
+            . "   {\"type\":\"delete_task\",\"task_id\":ID_TUGAS}\n\n"
+            . "Contoh penulisan di akhir respons:\n"
+            . "[ACTIONS][{\"type\":\"create_task\",\"title\":\"Kuis Basis Data\",\"course_id\":null,\"new_course_name\":\"Basis Data\",\"due_date\":\"{$today}\",\"priority\":\"high\",\"description\":\"-\"}][/ACTIONS]\n\n"
+            . "Jika user hanya bertanya/diskusi, JANGAN tulis blok [ACTIONS].\n\n"
+            . "{$courseSummary}\n{$taskSummary}";
 
         try {
             $response = Http::withoutVerifying()
                 ->withHeaders(['Content-Type' => 'application/json'])
-                ->timeout(20)
+                ->timeout(25)
                 ->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={$apiKey}", [
                     'contents' => [
                         [
                             'role' => 'user',
                             'parts' => [
-                                ['text' => $systemInstruction . "\n\nPesan mahasiswa: " . $request->message]
+                                ['text' => $systemInstruction . "\n\nPerintah user: " . $request->message]
                             ]
                         ]
                     ]
@@ -165,41 +168,90 @@ class TaskController extends Controller
                 $replyText = $result['candidates'][0]['content']['parts'][0]['text'] ?? 'Maaf, belum ada tanggapan.';
                 $reload    = false;
 
-                // Cek apakah Gemini menyertakan perintah [ACTION]...[/ACTION]
-                if (preg_match('/\[ACTION\](.*?)\[\/ACTION\]/s', $replyText, $matches)) {
-                    $actionData = json_decode(trim($matches[1]), true);
-                    // Hapus tag [ACTION] dari teks balasan agar tidak tampil mentah di chat
-                    $replyText  = trim(preg_replace('/\[ACTION\].*?\[\/ACTION\]/s', '', $replyText));
+                if (preg_match('/\[ACTIONS\](.*?)\[\/ACTIONS\]/s', $replyText, $matches)) {
+                    $actions   = json_decode(trim($matches[1]), true);
+                    $replyText = trim(preg_replace('/\[ACTIONS\].*?\[\/ACTIONS\]/s', '', $replyText));
 
-                    if (is_array($actionData) && isset($actionData['type'])) {
-                        if ($actionData['type'] === 'create_task') {
-                            $courseId = $actionData['course_id'] ?? ($courses->first()->id ?? null);
-                            if ($courseId && Course::where('id', $courseId)->where('user_id', $user->id)->exists()) {
-                                $user->tasks()->create([
-                                    'title'       => $actionData['title'] ?? 'Tugas Baru',
-                                    'course_id'   => $courseId,
-                                    'due_date'    => $actionData['due_date'] ?? now()->addDays(3)->format('Y-m-d'),
-                                    'priority'    => in_array($actionData['priority'] ?? '', ['low', 'medium', 'high']) ? $actionData['priority'] : 'medium',
-                                    'description' => $actionData['description'] ?? 'Dicatat otomatis oleh Study Assistant',
-                                    'status'      => 'todo',
+                    if (is_array($actions)) {
+                        $palette = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6'];
+
+                        foreach ($actions as $act) {
+                            $type = $act['type'] ?? '';
+
+                            if ($type === 'create_task') {
+                                $courseId = $act['course_id'] ?? null;
+
+                                if ((!$courseId || !Course::where('id', $courseId)->where('user_id', $user->id)->exists()) && !empty($act['new_course_name'])) {
+                                    $existingCourse = Course::where('user_id', $user->id)
+                                        ->where('course_name', 'like', '%' . $act['new_course_name'] . '%')
+                                        ->first();
+
+                                    if ($existingCourse) {
+                                        $courseId = $existingCourse->id;
+                                    } else {
+                                        $newCourse = Course::create([
+                                            'user_id'       => $user->id,
+                                            'course_code'   => (string) rand(100, 999),
+                                            'course_name'   => $act['new_course_name'],
+                                            'lecturer_name' => 'Dosen Pengampu',
+                                            'schedule_time' => 'TBA',
+                                            'credits'       => 3,
+                                            'room'          => '-',
+                                            'color_hex'     => $palette[array_rand($palette)],
+                                        ]);
+                                        $courseId = $newCourse->id;
+                                    }
+                                } elseif (!$courseId) {
+                                    $courseId = Course::where('user_id', $user->id)->first()->id ?? null;
+                                }
+
+                                if ($courseId) {
+                                    $user->tasks()->create([
+                                        'title'       => $act['title'] ?? 'Tugas Baru',
+                                        'course_id'   => $courseId,
+                                        'due_date'    => $act['due_date'] ?? now()->addDays(3)->format('Y-m-d'),
+                                        'priority'    => in_array($act['priority'] ?? '', ['low', 'medium', 'high']) ? $act['priority'] : 'medium',
+                                        'description' => $act['description'] ?? 'Dicatat oleh Study Assistant',
+                                        'status'      => 'todo',
+                                    ]);
+                                    $reload = true;
+                                }
+                            } elseif ($type === 'create_course') {
+                                Course::create([
+                                    'user_id'       => $user->id,
+                                    'course_code'   => preg_replace('/[^0-9]/', '', (string)($act['course_code'] ?? rand(100, 999))),
+                                    'course_name'   => $act['course_name'] ?? 'Mata Kuliah Baru',
+                                    'lecturer_name' => $act['lecturer_name'] ?? 'Dosen Pengampu',
+                                    'day'           => $act['day'] ?? 'Monday',
+                                    'schedule_time' => $act['schedule_time'] ?? '08:00 - 10:00',
+                                    'credits'       => (int)($act['credits'] ?? 3),
+                                    'room'          => $act['room'] ?? '-',
+                                    'color_hex'     => $palette[array_rand($palette)],
                                 ]);
                                 $reload = true;
-                            } else {
-                                $replyText .= "\n\n⚠️ Catatan: Kamu belum punya mata kuliah terdaftar, tambahkan minimal 1 mata kuliah dulu ya agar tugas bisa dikaitkan.";
+                            } elseif ($type === 'complete_task' && !empty($act['task_id'])) {
+                                $task = Task::where('id', $act['task_id'])->where('user_id', $user->id)->first();
+                                if ($task) {
+                                    $task->update(['status' => 'done']);
+                                    $reload = true;
+                                }
+                            } elseif ($type === 'update_task' && !empty($act['task_id'])) {
+                                $task = Task::where('id', $act['task_id'])->where('user_id', $user->id)->first();
+                                if ($task) {
+                                    $task->update(array_filter([
+                                        'title'    => $act['title'] ?? null,
+                                        'due_date' => $act['due_date'] ?? null,
+                                        'priority' => $act['priority'] ?? null,
+                                    ]));
+                                    $reload = true;
+                                }
+                            } elseif ($type === 'delete_task' && !empty($act['task_id'])) {
+                                $task = Task::where('id', $act['task_id'])->where('user_id', $user->id)->first();
+                                if ($task) {
+                                    $task->delete();
+                                    $reload = true;
+                                }
                             }
-                        } elseif ($actionData['type'] === 'create_course') {
-                            Course::create([
-                                'user_id'       => $user->id,
-                                'course_code'   => preg_replace('/[^0-9]/', '', (string)($actionData['course_code'] ?? rand(100, 999))),
-                                'course_name'   => $actionData['course_name'] ?? 'Mata Kuliah Baru',
-                                'lecturer_name' => $actionData['lecturer_name'] ?? 'Dosen Pengampu',
-                                'day'           => $actionData['day'] ?? 'Monday',
-                                'schedule_time' => $actionData['schedule_time'] ?? '08:00 - 10:00',
-                                'credits'       => (int)($actionData['credits'] ?? 3),
-                                'room'          => $actionData['room'] ?? '-',
-                                'color_hex'     => '#4F46E5',
-                            ]);
-                            $reload = true;
                         }
                     }
                 }
