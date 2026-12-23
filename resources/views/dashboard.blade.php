@@ -593,6 +593,19 @@
             chatForm.dispatchEvent(new Event('submit'));
         }
 
+            function formatChatText(text) {
+                const safe = text
+                    .replace(/&/g, "&amp;")
+                     .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;");
+
+                return safe
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                    .replace(/\n/g, '<br>');
+            }
+
+
         chatForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             const message = messageInput.value.trim();
@@ -601,7 +614,7 @@
             const userBubble = `
                 <div class="flex justify-end">
                     <div class="bg-blue-600 text-white text-xs px-3 py-2 rounded-xl rounded-tr-xs leading-relaxed max-w-[85%] shadow-2xs">
-                        ${escapeHtml(message)}
+                        ${formatChatText(data.reply)}
                     </div>
                 </div>
             `;
