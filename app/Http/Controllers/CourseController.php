@@ -21,14 +21,14 @@ class CourseController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'course_code'   => 'required|numeric|digits_between:1,20',
+            'course_code'   => 'required|string|max:20',
             'course_name'   => 'required|string|max:255',
             'lecturer_name' => 'required|string|max:255',
             'room'          => 'nullable|string|max:100',
-            'day'           => 'required|string',
-            'time'          => 'required|string',
+            'day'           => 'required|string|max:20',
+            'time'          => 'required|string|max:50',
             'credits'       => 'required|integer|min:1|max:6',
-            'color_hex'     => 'required|string|max:10',
+            'color_hex'     => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
         Course::create([
@@ -36,10 +36,10 @@ class CourseController extends Controller
             'course_code'   => $validated['course_code'],
             'course_name'   => $validated['course_name'],
             'lecturer_name' => $validated['lecturer_name'],
-            'room'          => $validated['room'] ?? 'Online / Lab',
+            'room'          => !empty($validated['room']) ? $validated['room'] : 'Online / Lab',
             'schedule_time' => $validated['day'] . ' · ' . $validated['time'],
             'credits'       => $validated['credits'],
-            'color_hex'     => $validated['color_hex'],
+            'color_hex'     => strtoupper($validated['color_hex']),
         ]);
 
         return redirect()->route('courses.index')->with('success', 'Mata kuliah berhasil ditambahkan!');
@@ -50,24 +50,24 @@ class CourseController extends Controller
         abort_unless($course->user_id === Auth::id(), 403, 'Akses tidak diizinkan.');
 
         $validated = $request->validate([
-            'course_code'   => 'required|numeric|digits_between:1,20',
+            'course_code'   => 'required|string|max:20',
             'course_name'   => 'required|string|max:255',
             'lecturer_name' => 'required|string|max:255',
             'room'          => 'nullable|string|max:100',
-            'day'           => 'required|string',
-            'time'          => 'required|string',
+            'day'           => 'required|string|max:20',
+            'time'          => 'required|string|max:50',
             'credits'       => 'required|integer|min:1|max:6',
-            'color_hex'     => 'required|string|max:10',
+            'color_hex'     => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
         $course->update([
             'course_code'   => $validated['course_code'],
             'course_name'   => $validated['course_name'],
             'lecturer_name' => $validated['lecturer_name'],
-            'room'          => $validated['room'] ?? 'Online / Lab',
+            'room'          => !empty($validated['room']) ? $validated['room'] : 'Online / Lab',
             'schedule_time' => $validated['day'] . ' · ' . $validated['time'],
             'credits'       => $validated['credits'],
-            'color_hex'     => $validated['color_hex'],
+            'color_hex'     => strtoupper($validated['color_hex']),
         ]);
 
         return redirect()->route('courses.index')->with('success', 'Mata kuliah berhasil diperbarui!');
@@ -97,6 +97,7 @@ class CourseController extends Controller
     {
         $tasks = Task::where('user_id', Auth::id())
             ->where('status', '!=', 'done')
+            ->orderBy('due_date')
             ->get();
 
         return view('focus', compact('tasks'));

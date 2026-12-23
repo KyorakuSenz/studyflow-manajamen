@@ -41,23 +41,24 @@
         </div>
 
         <!-- Profil Dinamis -->
-        <div class="p-4 border-t border-slate-100 flex items-center justify-between px-4">
-            <div class="flex items-center space-x-3 min-w-0">
-                <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0">
-                    {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 2)) }}
-                </div>
-                <div class="leading-tight truncate">
-                    <p class="font-semibold text-xs text-slate-900 truncate">{{ Auth::user()->name ?? 'Student' }}</p>
-                    <p class="text-[11px] text-slate-400">Student Account</p>
-                </div>
-            </div>
-            <form method="POST" action="{{ route('logout') }}" class="m-0">
-                @csrf
-                <button type="submit" title="Logout" class="text-slate-400 hover:text-rose-600 p-1.5 transition">
-                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
-                </button>
-            </form>
+        <div class="p-4 border-t border-slate-100 flex items-center justify-between gap-2 px-4">
+    <a href="{{ route('profile.edit') }}" title="Pengaturan Profil"
+        class="flex items-center space-x-3 min-w-0 flex-1 hover:bg-slate-100/80 rounded-lg p-1.5 -ml-1.5 transition cursor-pointer">
+        <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0">
+            {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 2)) }}
         </div>
+        <div class="leading-tight truncate">
+            <p class="font-semibold text-xs text-slate-900 truncate">{{ Auth::user()->name ?? 'Student' }}</p>
+            <p class="text-[11px] text-slate-400">Student Account</p>
+        </div>
+    </a>
+    <form method="POST" action="{{ route('logout') }}" class="m-0">
+        @csrf
+        <button type="submit" title="Logout" class="text-slate-400 hover:text-rose-600 p-1.5 transition">
+            <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+        </button>
+    </form>
+</div>
     </aside>
 
     <!-- Calendar View -->

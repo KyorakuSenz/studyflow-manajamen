@@ -75,21 +75,21 @@
                     </a>
                 </div>
                 <div class="space-y-0.5">
-                    <button type="button" onclick="filterByCourse('all', this)" class="course-filter-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] font-medium bg-blue-50/70 text-blue-700 transition">
-                        <span class="flex items-center space-x-2.5">
-                            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
-                            <span>Semua Tugas</span>
+                    <button type="button" onclick="filterByCourse('all', this)" class="course-filter-btn w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[13px] font-medium bg-blue-50/70 text-blue-700 transition">
+                        <span class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0"></span>
+                            <span class="truncate">Semua Tugas</span>
                         </span>
-                        <span class="text-[11px] text-blue-600/80 tabular-nums">{{ $activeList->count() }}</span>
+                        <span class="text-[11px] text-blue-600/80 tabular-nums flex-shrink-0">{{ $activeList->count() }}</span>
                     </button>
                     @foreach($courses as $c)
                         @php $cCount = $activeList->where('course_id', $c->id)->count(); @endphp
-                        <button type="button" onclick="filterByCourse('{{ $c->id }}', this)" class="course-filter-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] font-normal text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 transition">
-                            <span class="flex items-center space-x-2.5 truncate">
+                        <button type="button" onclick="filterByCourse('{{ $c->id }}', this)" class="course-filter-btn w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[13px] font-normal text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 transition">
+                            <span class="flex items-center space-x-2.5 min-w-0 truncate">
                                 <span class="w-2 h-2 rounded-full flex-shrink-0" @style(["background-color: " . ($c->color_hex ?? '#2563EB')])></span>
                                 <span class="truncate">{{ $c->course_name }}</span>
                             </span>
-                            <span class="text-[11px] text-slate-400 tabular-nums">{{ $cCount }}</span>
+                            <span class="text-[11px] text-slate-400 tabular-nums flex-shrink-0">{{ $cCount }}</span>
                         </button>
                     @endforeach
                 </div>
@@ -108,20 +108,21 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-between px-1">
-                <div class="flex items-center space-x-2.5 min-w-0">
-                    <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-semibold flex items-center justify-center text-[11px] flex-shrink-0">
-                        {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 2)) }}
-                    </div>
-                    <p class="font-medium text-xs text-slate-700 truncate">{{ Auth::user()->name ?? 'Student' }}</p>
-                </div>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" title="Keluar" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-md hover:bg-rose-50 transition">
-                        <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
-                    </button>
-                </form>
-            </div>
+            <div class="flex items-center justify-between gap-2">
+    <a href="{{ route('profile.edit') }}" title="Pengaturan Profil"
+        class="flex items-center space-x-2.5 min-w-0 flex-1 hover:bg-slate-100/80 rounded-lg p-1.5 -ml-1.5 transition cursor-pointer">
+        <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-semibold flex items-center justify-center text-[11px] flex-shrink-0">
+            {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 2)) }}
+        </div>
+        <p class="font-medium text-xs text-slate-700 truncate">{{ Auth::user()->name ?? 'Student' }}</p>
+    </a>
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit" title="Keluar" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-md hover:bg-rose-50 transition">
+            <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+        </button>
+    </form>
+</div>
         </div>
     </aside>
 
@@ -143,16 +144,9 @@
                 <!-- Search -->
                 <div class="relative hidden sm:block w-52 lg:w-64">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-[11px] text-slate-400"></i>
-                    <input type="text" id="taskSearchInput" onkeyup="searchTasks()" placeholder="Cari tugas..."
+                    <input type="text" id="taskSearchInput" oninput="searchTasks()" placeholder="Cari tugas..."
                         class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/10 transition">
                 </div>
-
-                <!-- Trigger Assistant -->
-                <button type="button" onclick="toggleChatbot()"
-                    class="border border-slate-200 hover:border-blue-300 bg-white hover:bg-blue-50/50 text-slate-700 hover:text-blue-700 font-medium text-xs px-3 py-1.5 rounded-lg flex items-center space-x-1.5 transition">
-                    <i class="fa-regular fa-comment-dots text-blue-600"></i>
-                    <span class="hidden sm:inline">Assistant</span>
-                </button>
 
                 <!-- Primary CTA -->
                 <button onclick="document.getElementById('taskModal').classList.remove('hidden')"
@@ -186,11 +180,11 @@
                     </div>
                 @endif
 
-                <!-- Task Card Container (Gestalt Grouping) -->
+                <!-- Task Card Container -->
                 <div class="bg-white border border-slate-200/80 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.03)] overflow-hidden">
 
                     <!-- Quick Add Row -->
-                    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/40">
+                    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/40">
                         <button onclick="document.getElementById('taskModal').classList.remove('hidden')"
                             class="flex items-center space-x-2.5 text-blue-600 hover:text-blue-700 transition group">
                             <span class="w-5 h-5 rounded-full border border-blue-400 group-hover:bg-blue-600 group-hover:border-blue-600 group-hover:text-white flex items-center justify-center text-[9px] transition">
@@ -198,7 +192,7 @@
                             </span>
                             <span class="text-[13px] font-medium">Tambah tugas baru...</span>
                         </button>
-                        <button type="button" onclick="toggleChatbot()" class="text-xs text-slate-500 hover:text-blue-600 transition">
+                        <button type="button" onclick="toggleChatbot()" class="text-xs text-slate-500 hover:text-blue-600 transition whitespace-nowrap">
                             atau catat lewat chat →
                         </button>
                     </div>
@@ -259,7 +253,7 @@
                                 <!-- Hover Actions -->
                                 <div class="flex items-center space-x-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
                                     <button type="button"
-                                        onclick="openEditModal({{ $task->id }}, {{ json_encode($task->title) }}, {{ $task->course_id }}, '{{ $dueStr }}', '{{ $task->priority ?? 'medium' }}', {{ json_encode($task->description ?? '') }})"
+                                        onclick="openEditModal({{ $task->id }}, {{ json_encode($task->title) }}, {{ json_encode($task->course_id) }}, '{{ $dueStr }}', '{{ $task->priority ?? 'medium' }}', {{ json_encode($task->description ?? '') }})"
                                         title="Edit tugas"
                                         class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition">
                                         <i class="fa-regular fa-pen-to-square text-xs"></i>
@@ -274,13 +268,23 @@
                                 </div>
                             </div>
                         @empty
-                            <div class="py-14 text-center space-y-1.5">
-                                <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2">
-                                    <i class="fa-solid fa-check"></i>
+                            @if($totalAllTasks === 0)
+                                <div class="py-14 text-center space-y-1.5 px-4">
+                                    <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2">
+                                        <i class="fa-regular fa-clipboard"></i>
+                                    </div>
+                                    <p class="text-sm font-medium text-slate-700">Belum ada tugas</p>
+                                    <p class="text-xs text-slate-400">Klik "New task" atau buka Assistant buat mulai nyatet tugas pertama kamu.</p>
                                 </div>
-                                <p class="text-sm font-medium text-slate-700">Semua tugas aktif beres</p>
-                                <p class="text-xs text-slate-400">Klik "New task" atau buka Assistant untuk mencatat tugas baru.</p>
-                            </div>
+                            @else
+                                <div class="py-14 text-center space-y-1.5 px-4">
+                                    <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2">
+                                        <i class="fa-solid fa-check"></i>
+                                    </div>
+                                    <p class="text-sm font-medium text-slate-700">Semua tugas aktif beres</p>
+                                    <p class="text-xs text-slate-400">Klik "New task" atau buka Assistant buat nambah tugas baru.</p>
+                                </div>
+                            @endif
                         @endforelse
                     </div>
 
@@ -394,43 +398,61 @@
                 <h3 class="font-semibold text-sm text-slate-800">New Task</h3>
                 <button onclick="document.getElementById('taskModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xs">✕</button>
             </div>
-            <form action="{{ route('tasks.store') }}" method="POST" class="space-y-3.5">
-                @csrf
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Judul Tugas</label>
-                    <input type="text" name="title" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10" placeholder="Contoh: Membuat ERD Database">
+            @if($courses->isEmpty())
+                <div class="space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-3.5 text-xs leading-relaxed">
+                        Kamu belum punya mata kuliah. Tambahin dulu di halaman Courses, atau langsung suruh Assistant buat nyatet tugas sekalian bikin matkul otomatis.
+                    </div>
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" onclick="document.getElementById('taskModal').classList.add('hidden'); toggleChatbot();"
+                            class="px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                            Pakai Assistant
+                        </button>
+                        <a href="{{ route('courses.index') }}"
+                            class="px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition">
+                            Tambah Matkul
+                        </a>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Mata Kuliah</label>
-                    <select name="course_id" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500 bg-white">
-                        @foreach($courses as $c)
-                            <option value="{{ $c->id }}">{{ $c->course_code }} · {{ $c->course_name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            @else
+                <form action="{{ route('tasks.store') }}" method="POST" class="space-y-3.5">
+                    @csrf
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Deadline</label>
-                        <input type="date" name="due_date" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500" value="{{ date('Y-m-d') }}">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Judul Tugas</label>
+                        <input type="text" name="title" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10" placeholder="Contoh: Membuat ERD Database">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Prioritas</label>
-                        <select name="priority" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500 bg-white">
-                            <option value="low">Low</option>
-                            <option value="medium" selected>Medium</option>
-                            <option value="high">High</option>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Mata Kuliah</label>
+                        <select name="course_id" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500 bg-white">
+                            @foreach($courses as $c)
+                                <option value="{{ $c->id }}">{{ $c->course_code }} · {{ $c->course_name }}</option>
+                            @endforeach
                         </select>
                     </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Catatan (Opsional)</label>
-                    <textarea name="description" rows="2" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500" placeholder="Catatan tambahan..."></textarea>
-                </div>
-                <div class="pt-2 flex justify-end space-x-2">
-                    <button type="button" onclick="document.getElementById('taskModal').classList.add('hidden')" class="px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
-                    <button type="submit" class="px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs">Simpan</button>
-                </div>
-            </form>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Deadline</label>
+                            <input type="date" name="due_date" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500" value="{{ date('Y-m-d') }}">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Prioritas</label>
+                            <select name="priority" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500 bg-white">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Catatan (Opsional)</label>
+                        <textarea name="description" rows="2" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500" placeholder="Catatan tambahan..."></textarea>
+                    </div>
+                    <div class="pt-2 flex justify-end space-x-2">
+                        <button type="button" onclick="document.getElementById('taskModal').classList.add('hidden')" class="px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+                        <button type="submit" class="px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs">Simpan</button>
+                    </div>
+                </form>
+            @endif
         </div>
     </div>
 
@@ -483,6 +505,17 @@
     </div>
 
     <script>
+        let activeCourseFilter = 'all';
+
+        function escapeHtml(text) {
+            return String(text ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         function toggleSidebar() {
             document.getElementById('mainSidebar').classList.toggle('-translate-x-full');
             document.getElementById('mobileSidebarBackdrop').classList.toggle('hidden');
@@ -504,14 +537,24 @@
         function openEditModal(id, title, courseId, dueDate, priority, description) {
             document.getElementById('editTaskForm').action = `/tasks/${id}`;
             document.getElementById('editTitle').value = title;
-            document.getElementById('editCourseId').value = courseId;
+            document.getElementById('editCourseId').value = courseId ?? '';
             document.getElementById('editDueDate').value = dueDate;
             document.getElementById('editPriority').value = priority;
             document.getElementById('editDescription').value = description;
             document.getElementById('editTaskModal').classList.remove('hidden');
         }
 
+        function applyTaskFilters() {
+            const keyword = document.getElementById('taskSearchInput').value.toLowerCase();
+            document.querySelectorAll('.task-row').forEach(row => {
+                const matchCourse = activeCourseFilter === 'all' || row.dataset.course === activeCourseFilter;
+                const matchTitle  = row.dataset.title.includes(keyword);
+                row.classList.toggle('hidden', !(matchCourse && matchTitle));
+            });
+        }
+
         function filterByCourse(courseId, btn) {
+            activeCourseFilter = String(courseId);
             document.querySelectorAll('.course-filter-btn').forEach(el => {
                 el.classList.remove('bg-blue-50/70', 'text-blue-700', 'font-medium');
                 el.classList.add('text-slate-600', 'font-normal');
@@ -519,16 +562,11 @@
             btn.classList.add('bg-blue-50/70', 'text-blue-700', 'font-medium');
             btn.classList.remove('text-slate-600', 'font-normal');
 
-            document.querySelectorAll('.task-row').forEach(row => {
-                row.classList.toggle('hidden', courseId !== 'all' && row.dataset.course !== courseId);
-            });
+            applyTaskFilters();
         }
 
         function searchTasks() {
-            const keyword = document.getElementById('taskSearchInput').value.toLowerCase();
-            document.querySelectorAll('.task-row').forEach(row => {
-                row.classList.toggle('hidden', !row.dataset.title.includes(keyword));
-            });
+            applyTaskFilters();
         }
 
         // Chat Assistant
@@ -563,7 +601,7 @@
             const userBubble = `
                 <div class="flex justify-end">
                     <div class="bg-blue-600 text-white text-xs px-3 py-2 rounded-xl rounded-tr-xs leading-relaxed max-w-[85%] shadow-2xs">
-                        ${message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+                        ${escapeHtml(message)}
                     </div>
                 </div>
             `;
@@ -588,20 +626,38 @@
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
+                        "Accept": "application/json",
                         "X-CSRF-TOKEN": "{{ csrf_token() }}"
                     },
                     body: JSON.stringify({ message: message })
                 });
 
-                const data = await response.json();
+                const rawText = await response.text();
+                let data = null;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    data = null;
+                }
+
                 document.getElementById(loadingId)?.remove();
+
+                if (!response.ok || !data) {
+                    const errMsg = response.status === 419
+                        ? 'Sesi kamu habis, coba refresh halaman dulu ya.'
+                        : (data?.message || data?.reply || 'Server lagi error atau timeout. Coba lagi sebentar ya.');
+                    chatContainer.insertAdjacentHTML('beforeend', `
+                        <div class="text-xs text-rose-600 px-3 py-2 bg-rose-50 border border-rose-200 rounded-lg">${escapeHtml(errMsg)}</div>
+                    `);
+                    return;
+                }
 
                 if (data.status === 'success') {
                     chatContainer.insertAdjacentHTML('beforeend', `
                         <div class="flex justify-start">
                             <div class="bg-white border border-slate-200/80 text-slate-700 text-xs px-3 py-2.5 rounded-xl rounded-tl-xs leading-relaxed max-w-[88%] shadow-2xs">
                                 ${data.reply}
-                                <span class="block text-[10px] text-slate-400 mt-1.5">${data.time}</span>
+                                <span class="block text-[10px] text-slate-400 mt-1.5">${escapeHtml(data.time)}</span>
                             </div>
                         </div>
                     `);
@@ -610,7 +666,7 @@
                     }
                 } else {
                     chatContainer.insertAdjacentHTML('beforeend', `
-                        <div class="text-xs text-rose-600 px-3 py-2 bg-rose-50 border border-rose-200 rounded-lg">${data.reply}</div>
+                        <div class="text-xs text-rose-600 px-3 py-2 bg-rose-50 border border-rose-200 rounded-lg">${escapeHtml(data.reply)}</div>
                     `);
                 }
             } catch (err) {

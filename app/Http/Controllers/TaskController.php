@@ -6,6 +6,7 @@ use App\Models\Task;
 use App\Models\Course;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\Rule;
 
 class TaskController extends Controller
 {
@@ -33,7 +34,10 @@ class TaskController extends Controller
     {
         $validated = $request->validate([
             'title'       => 'required|string|max:255',
-            'course_id'   => 'required|exists:courses,id',
+            'course_id'   => [
+                'required',
+                Rule::exists('courses', 'id')->where('user_id', $request->user()->id),
+            ],
             'due_date'    => 'required|date',
             'priority'    => 'nullable|in:low,medium,high',
             'description' => 'nullable|string',
@@ -57,7 +61,10 @@ class TaskController extends Controller
 
         $validated = $request->validate([
             'title'       => 'required|string|max:255',
-            'course_id'   => 'required|exists:courses,id',
+            'course_id'   => [
+                'required',
+                Rule::exists('courses', 'id')->where('user_id', $request->user()->id),
+            ],
             'due_date'    => 'required|date',
             'priority'    => 'nullable|in:low,medium,high',
             'description' => 'nullable|string',
@@ -104,14 +111,14 @@ class TaskController extends Controller
             'message' => 'required|string|max:1500',
         ]);
 
-        $user = $request->user();
-        $apiKey = env('GEMINI_API_KEY') ?: config('services.gemini.key');
+        $user   = $request->user();
+        $apiKey = config('services.gemini.key');
 
         if (!$apiKey) {
             return response()->json([
                 'status' => 'error',
-                'reply'  => 'Gemini API Key belum terdeteksi di .env!',
-                'time'   => now()->format('H:i')
+                'reply'  => 'Gemini API Key belum terkonfigurasi di server.',
+                'time'   => now()->format('H:i'),
             ]);
         }
 
@@ -120,7 +127,8 @@ class TaskController extends Controller
 
         $taskSummary = "Daftar Tugas Aktif (gunakan ID untuk update/complete/delete):\n";
         foreach ($activeTasks as $t) {
-            $taskSummary .= "- [ID:{$t->id}] {$t->title} | MK: " . ($t->course->course_name ?? '-') . " | Deadline: {$t->due_date} | Prioritas: {$t->priority}\n";
+            $dueLabel = $t->due_date ? $t->due_date->format('Y-m-d') : '-';
+            $taskSummary .= "- [ID:{$t->id}] {$t->title} | MK: " . ($t->course->course_name ?? '-') . " | Deadline: {$dueLabel} | Prioritas: {$t->priority}\n";
         }
 
         $courseSummary = "Mata Kuliah Terdaftar:\n";
@@ -136,7 +144,7 @@ class TaskController extends Controller
             . "1. Tambah tugas (bisa lebih dari 1 item sekaligus dalam array):\n"
             . "   {\"type\":\"create_task\",\"title\":\"Judul\",\"course_id\":ID_ATAU_NULL,\"new_course_name\":\"Nama MK jika belum ada di daftar\",\"due_date\":\"YYYY-MM-DD\",\"priority\":\"low|medium|high\",\"description\":\"catatan\"}\n"
             . "2. Tambah mata kuliah:\n"
-            . "   {\"type\":\"create_course\",\"course_code\":\"KODE_ANGKA\",\"course_name\":\"Nama MK\",\"lecturer_name\":\"Dosen\",\"day\":\"Monday\",\"schedule_time\":\"08:00 - 10:00\",\"credits\":3,\"room\":\"-\"}\n"
+            . "   {\"type\":\"create_course\",\"course_code\":\"KODE_MK\",\"course_name\":\"Nama MK\",\"lecturer_name\":\"Dosen\",\"day\":\"Monday\",\"schedule_time\":\"08:00 - 10:00\",\"credits\":3,\"room\":\"-\"}\n"
             . "3. Tandai tugas selesai:\n"
             . "   {\"type\":\"complete_task\",\"task_id\":ID_TUGAS}\n"
             . "4. Ubah detail/deadline tugas:\n"
@@ -149,19 +157,25 @@ class TaskController extends Controller
             . "{$courseSummary}\n{$taskSummary}";
 
         try {
-            $response = Http::withoutVerifying()
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->timeout(25)
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={$apiKey}", [
-                    'contents' => [
-                        [
-                            'role' => 'user',
-                            'parts' => [
-                                ['text' => $systemInstruction . "\n\nPerintah user: " . $request->message]
-                            ]
-                        ]
-                    ]
-                ]);
+            $http = Http::withHeaders([
+                'Content-Type'   => 'application/json',
+                'x-goog-api-key' => $apiKey,
+            ])->timeout(20);
+
+            if (app()->isLocal()) {
+                $http = $http->withoutVerifying();
+            }
+
+            $response = $http->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', [
+                'contents' => [
+                    [
+                        'role'  => 'user',
+                        'parts' => [
+                            ['text' => $systemInstruction . "\n\nPerintah user: " . $request->message],
+                        ],
+                    ],
+                ],
+            ]);
 
             if ($response->successful()) {
                 $result    = $response->json();
@@ -172,8 +186,8 @@ class TaskController extends Controller
                     $actions   = json_decode(trim($matches[1]), true);
                     $replyText = trim(preg_replace('/\[ACTIONS\].*?\[\/ACTIONS\]/s', '', $replyText));
 
-                    if (is_array($actions)) {
-                        $palette = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6'];
+                    if (json_last_error() === JSON_ERROR_NONE && is_array($actions)) {
+                        $palette = ['#2563EB', '#0EA5E9', '#059669', '#D97706', '#E11D48', '#475569'];
 
                         foreach ($actions as $act) {
                             $type = $act['type'] ?? '';
@@ -206,25 +220,34 @@ class TaskController extends Controller
                                 }
 
                                 if ($courseId) {
+                                    $dueDate = (!empty($act['due_date']) && strtotime($act['due_date']) !== false)
+                                        ? $act['due_date']
+                                        : now()->addDays(3)->format('Y-m-d');
+
                                     $user->tasks()->create([
                                         'title'       => $act['title'] ?? 'Tugas Baru',
                                         'course_id'   => $courseId,
-                                        'due_date'    => $act['due_date'] ?? now()->addDays(3)->format('Y-m-d'),
-                                        'priority'    => in_array($act['priority'] ?? '', ['low', 'medium', 'high']) ? $act['priority'] : 'medium',
+                                        'due_date'    => $dueDate,
+                                        'priority'    => in_array($act['priority'] ?? '', ['low', 'medium', 'high'], true) ? $act['priority'] : 'medium',
                                         'description' => $act['description'] ?? 'Dicatat oleh Study Assistant',
                                         'status'      => 'todo',
                                     ]);
                                     $reload = true;
                                 }
                             } elseif ($type === 'create_course') {
+                                $rawCode      = trim((string) ($act['course_code'] ?? ''));
+                                $courseCode   = $rawCode !== '' ? substr($rawCode, 0, 20) : (string) rand(100, 999);
+                                $day          = trim((string) ($act['day'] ?? 'Monday'));
+                                $rawTime      = trim((string) ($act['schedule_time'] ?? '08:00 - 10:00'));
+                                $scheduleTime = str_contains($rawTime, '·') ? $rawTime : "{$day} · {$rawTime}";
+
                                 Course::create([
                                     'user_id'       => $user->id,
-                                    'course_code'   => preg_replace('/[^0-9]/', '', (string)($act['course_code'] ?? rand(100, 999))),
+                                    'course_code'   => $courseCode,
                                     'course_name'   => $act['course_name'] ?? 'Mata Kuliah Baru',
                                     'lecturer_name' => $act['lecturer_name'] ?? 'Dosen Pengampu',
-                                    'day'           => $act['day'] ?? 'Monday',
-                                    'schedule_time' => $act['schedule_time'] ?? '08:00 - 10:00',
-                                    'credits'       => (int)($act['credits'] ?? 3),
+                                    'schedule_time' => $scheduleTime,
+                                    'credits'       => max(1, min(6, (int) ($act['credits'] ?? 3))),
                                     'room'          => $act['room'] ?? '-',
                                     'color_hex'     => $palette[array_rand($palette)],
                                 ]);
@@ -238,12 +261,20 @@ class TaskController extends Controller
                             } elseif ($type === 'update_task' && !empty($act['task_id'])) {
                                 $task = Task::where('id', $act['task_id'])->where('user_id', $user->id)->first();
                                 if ($task) {
-                                    $task->update(array_filter([
-                                        'title'    => $act['title'] ?? null,
-                                        'due_date' => $act['due_date'] ?? null,
-                                        'priority' => $act['priority'] ?? null,
-                                    ]));
-                                    $reload = true;
+                                    $updates = [];
+                                    if (!empty($act['title']) && $act['title'] !== 'null') {
+                                        $updates['title'] = $act['title'];
+                                    }
+                                    if (!empty($act['due_date']) && $act['due_date'] !== 'null' && strtotime($act['due_date']) !== false) {
+                                        $updates['due_date'] = $act['due_date'];
+                                    }
+                                    if (!empty($act['priority']) && in_array($act['priority'], ['low', 'medium', 'high'], true)) {
+                                        $updates['priority'] = $act['priority'];
+                                    }
+                                    if (!empty($updates)) {
+                                        $task->update($updates);
+                                        $reload = true;
+                                    }
                                 }
                             } elseif ($type === 'delete_task' && !empty($act['task_id'])) {
                                 $task = Task::where('id', $act['task_id'])->where('user_id', $user->id)->first();
@@ -260,21 +291,34 @@ class TaskController extends Controller
                     'status' => 'success',
                     'reply'  => nl2br(e($replyText)),
                     'reload' => $reload,
-                    'time'   => now()->format('H:i')
+                    'time'   => now()->format('H:i'),
                 ]);
             }
 
-            $err = $response->json();
-            return response()->json([
-                'status' => 'error',
-                'reply'  => 'Respon Gemini API: ' . ($err['error']['message'] ?? ('HTTP ' . $response->status())),
-                'time'   => now()->format('H:i')
+            logger()->warning('Gemini API error', [
+                'status' => $response->status(),
+                'body'   => $response->body(),
             ]);
-        } catch (\Exception $e) {
+
+            $err = $response->json();
+            $msg = config('app.debug')
+                ? 'Respon Gemini API: ' . ($err['error']['message'] ?? ('HTTP ' . $response->status()))
+                : 'Layanan AI lagi sibuk atau nggak merespons. Coba lagi sebentar ya.';
+
             return response()->json([
                 'status' => 'error',
-                'reply'  => 'Kendala Server: ' . $e->getMessage(),
-                'time'   => now()->format('H:i')
+                'reply'  => $msg,
+                'time'   => now()->format('H:i'),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'status' => 'error',
+                'reply'  => config('app.debug')
+                    ? 'Kendala Server: ' . $e->getMessage()
+                    : 'Terjadi kendala saat menghubungi server AI. Coba lagi sebentar ya.',
+                'time'   => now()->format('H:i'),
             ]);
         }
     }

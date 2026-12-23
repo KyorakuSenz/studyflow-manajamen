@@ -62,7 +62,7 @@
         <!-- Floating Pill Tag -->
         <div class="inline-flex items-center space-x-2 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full text-xs text-indigo-300 font-medium mb-8 backdrop-blur-xs">
             <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping"></span>
-            <span>Minimalist Work and study </span>
+            <span>Minimalist Work and Study</span>
         </div>
 
         <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white leading-[1.08] max-w-4xl mx-auto">
@@ -93,22 +93,12 @@
         </div>
     </main>
 
-    <!-- Interactive Glowing Product Window -->
+    <!-- 3 Feature Highlights -->
     <section class="max-w-5xl mx-auto px-6 pb-24">
-        <div class="relative group">
-            <!-- Neon Border Gradient Outer -->
-            <div class="absolute -inset-0.5 bg-gradient-to-r from-indigo-500/30 via-purple-500/20 to-indigo-500/30 rounded-3xl blur-md opacity-70 group-hover:opacity-100 transition duration-700"></div>
-
-            <div class="relative bg-slate-950/90 border border-slate-800/90 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-2xl">
-                
-
-                
-
-        <!-- 3 Feature Highlights (Minimal Bento Style) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
             <div class="bg-slate-900/40 border border-slate-800/80 p-5 rounded-2xl hover:border-slate-700 transition">
                 <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs font-bold mb-3 border border-indigo-500/20">01</div>
-                <h4 class="text-xs font-bold text-slate-200">Atur Waktumu dengan bijak</h4>
+                <h4 class="text-xs font-bold text-slate-200">Atur Waktumu dengan Bijak</h4>
                 <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Website ini membantu kamu mengelola waktu kuliah dengan lebih efektif.</p>
             </div>
 
@@ -120,8 +110,8 @@
 
             <div class="bg-slate-900/40 border border-slate-800/80 p-5 rounded-2xl hover:border-slate-700 transition">
                 <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xs font-bold mb-3 border border-emerald-500/20">03</div>
-                <h4 class="text-xs font-bold text-slate-200">Real-Time Kanban Tracking</h4>
-                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Pantau status To Do, In Progress, hingga selesai. dengan integrasi AI dan automated reminders.</p>
+                <h4 class="text-xs font-bold text-slate-200">Real-Time Task Tracking</h4>
+                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Pantau status tugas dari daftar aktif hingga selesai dengan integrasi AI Study Assistant.</p>
             </div>
         </div>
     </section>

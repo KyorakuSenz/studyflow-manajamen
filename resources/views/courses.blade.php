@@ -24,7 +24,7 @@
     <!-- MOBILE SIDEBAR BACKDROP -->
     <div id="mobileSidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/30 z-30 hidden md:hidden"></div>
 
-    <!-- 1. LEFT SIDEBAR (Konsisten dengan Dashboard) -->
+    <!-- 1. LEFT SIDEBAR -->
     <aside id="mainSidebar" class="fixed inset-y-0 left-0 z-40 w-60 bg-white border-r border-slate-200/80 flex flex-col justify-between transform -translate-x-full transition-transform duration-200 ease-out md:relative md:translate-x-0 md:flex-shrink-0">
         <div class="p-4 space-y-6 overflow-y-auto">
             <!-- Brand -->
@@ -81,19 +81,20 @@
 
         <!-- Sidebar Footer -->
         <div class="p-4 border-t border-slate-100">
-            <div class="flex items-center justify-between px-1">
-                <div class="flex items-center space-x-2.5 min-w-0">
+           <div class="flex items-center justify-between gap-2">
+            <a href="{{ route('profile.edit') }}" title="Pengaturan Profil"
+                class="flex items-center space-x-2.5 min-w-0 flex-1 hover:bg-slate-100/80 rounded-lg p-1.5 -ml-1.5 transition cursor-pointer">
                     <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-semibold flex items-center justify-center text-[11px] flex-shrink-0">
-                        {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 2)) }}
-                    </div>
-                    <p class="font-medium text-xs text-slate-700 truncate">{{ Auth::user()->name ?? 'Student' }}</p>
+                    {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 2)) }}
                 </div>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" title="Keluar" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-md hover:bg-rose-50 transition">
-                        <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
-                    </button>
-                </form>
+                    <p class="font-medium text-xs text-slate-700 truncate">{{ Auth::user()->name ?? 'Student' }}</p>
+                </a>
+            <form method="POST" action="{{ route('logout') }}">
+            @csrf
+                <button type="submit" title="Keluar" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-md hover:bg-rose-50 transition">
+                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                </button>   
+            </form>
             </div>
         </div>
     </aside>
@@ -158,7 +159,7 @@
                                 $pendingCount = $course->tasks->where('status', '!=', 'done')->count();
                             @endphp
                             <div class="group bg-white border border-slate-200/80 hover:border-slate-300/90 rounded-xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition flex flex-col justify-between space-y-4">
-                                
+
                                 <!-- Card Top: Badge & CRUD Actions -->
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="flex items-center space-x-3 min-w-0">
@@ -196,7 +197,8 @@
                                             <i class="fa-regular fa-pen-to-square text-xs"></i>
                                         </button>
                                         <form action="{{ route('courses.destroy', $course->id) }}" method="POST"
-                                              onsubmit="return confirm('Hapus mata kuliah {{ $course->course_name }}? Semua tugas di dalamnya juga akan terhapus.')">
+                                              data-name="{{ $course->course_name }}"
+                                              onsubmit="return confirm('Hapus mata kuliah ' + this.dataset.name + '? Semua tugas di dalamnya juga akan terhapus.')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" title="Hapus mata kuliah"
@@ -264,8 +266,8 @@
                 @csrf
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Kode (Angka)</label>
-                        <input type="number" name="course_code" required placeholder="401"
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Kode MK</label>
+                        <input type="text" name="course_code" maxlength="20" required placeholder="IF401"
                             class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
                     </div>
                     <div class="col-span-2">
@@ -342,8 +344,8 @@
                 @method('PUT')
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Kode (Angka)</label>
-                        <input type="number" name="course_code" id="editCourseCode" required
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Kode MK</label>
+                        <input type="text" name="course_code" id="editCourseCode" maxlength="20" required
                             class="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
                     </div>
                     <div class="col-span-2">
@@ -422,7 +424,6 @@
             document.getElementById('editCourseRoom').value = room === '-' ? '' : room;
             document.getElementById('editCredits').value = credits;
 
-            // Pisahkan "Day · Time" (jika dibuat AI dengan nilai "TBA", isi default rapi)
             let day = 'Monday';
             let time = '08:00 - 10:00';
             if (scheduleTime && scheduleTime.includes('·')) {
@@ -435,7 +436,6 @@
             document.getElementById('editCourseDay').value = day;
             document.getElementById('editCourseTime').value = time;
 
-            // Cocokkan warna jika ada di opsi dropdown
             const colorSelect = document.getElementById('editCourseColor');
             const hasOption = Array.from(colorSelect.options).some(opt => opt.value.toLowerCase() === (colorHex || '').toLowerCase());
             colorSelect.value = hasOption ? colorHex.toUpperCase() : '#2563EB';
