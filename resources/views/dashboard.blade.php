@@ -614,7 +614,7 @@
             const userBubble = `
                 <div class="flex justify-end">
                     <div class="bg-blue-600 text-white text-xs px-3 py-2 rounded-xl rounded-tr-xs leading-relaxed max-w-[85%] shadow-2xs">
-                        ${formatChatText(data.reply)}
+                        ${escapeHtml(message)}
                     </div>
                 </div>
             `;
@@ -669,7 +669,7 @@
                     chatContainer.insertAdjacentHTML('beforeend', `
                         <div class="flex justify-start">
                             <div class="bg-white border border-slate-200/80 text-slate-700 text-xs px-3 py-2.5 rounded-xl rounded-tl-xs leading-relaxed max-w-[88%] shadow-2xs">
-                                ${data.reply}
+                                ${formatChatText(data.reply)}
                                 <span class="block text-[10px] text-slate-400 mt-1.5">${escapeHtml(data.time)}</span>
                             </div>
                         </div>
